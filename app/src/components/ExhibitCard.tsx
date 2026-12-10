@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isPainting, isPortrait, type Exhibit } from '../data/catalog'
-import { cappedWidths, imageUrl, mediaUrl, srcset } from '../lib/media'
+import { exhibitTransform, mediaUrl, responsiveImage } from '../lib/media'
 import { saveReturnState } from '../lib/restore'
 
 // Mina §3.3 ExhibitCard: the grid cell — image, then title below the image on
@@ -15,16 +15,13 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
   const [failed, setFailed] = useState(false)
   const painting = isPainting(exhibit)
   const portrait = !painting && isPortrait(exhibit)
-  const widths = cappedWidths(exhibit.nativeWidth, 480)
-  const largest = widths[widths.length - 1]
-  const quality = painting ? 85 : 80
-  const fit = painting ? 'pad' : undefined
-  const src = imageUrl(exhibit.mediaKey, { width: largest, quality, fit })
+  const { src, srcSet } = responsiveImage(exhibit.mediaKey, exhibit.nativeWidth, 480, exhibitTransform(painting))
   const frameStyle =
     painting && exhibit.nativeWidth && exhibit.nativeHeight
       ? { aspectRatio: `${exhibit.nativeWidth} / ${exhibit.nativeHeight}` }
       : undefined
   const className = `exhibit-card${portrait ? ' exhibit-card--portrait' : ''}${painting ? ' exhibit-card--plate' : ''}`
+  const href = `/park/${exhibit.slug}`
 
   if (failed) {
     return (
@@ -34,7 +31,7 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
             <span>This piece won't load.</span> <a href={mediaUrl(exhibit.mediaKey)}>Open the original file</a>
           </span>
         </span>
-        <Link to={`/park/${exhibit.slug}`} className="exhibit-card-title t-body">
+        <Link to={href} className="exhibit-card-title t-body">
           {exhibit.title}
         </Link>
         {exhibit.group && <span className="exhibit-card-group t-caption">{exhibit.group}</span>}
@@ -44,7 +41,7 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
 
   return (
     <Link
-      to={`/park/${exhibit.slug}`}
+      to={href}
       className={className}
       data-testid={`exhibit-card-${exhibit.slug}`}
       data-exhibit-slug={exhibit.slug}
@@ -53,7 +50,7 @@ export function ExhibitCard({ exhibit }: { exhibit: Exhibit }) {
       <span className="exhibit-card-frame" style={frameStyle}>
         <img
           src={src}
-          srcSet={srcset(exhibit.mediaKey, { widths, quality, fit })}
+          srcSet={srcSet}
           sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
           alt={exhibit.altText ?? ''}
           loading="lazy"

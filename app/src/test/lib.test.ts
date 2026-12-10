@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { neighborsAround, parkGroupId, type Exhibit } from '../data/catalog'
+import { nextWing, requireWing } from '../data/wings'
 import { consumeReturnState, saveReturnState } from '../lib/restore'
-import { cappedWidths, imageUrl, srcset } from '../lib/media'
+import {
+  cappedWidths,
+  entryTransform,
+  exhibitTransform,
+  imageUrl,
+  responsiveImage,
+  srcset,
+} from '../lib/media'
 
 describe('Back restoration state (Nadia §4.5)', () => {
   it('round-trips scroll and slug, then consumes exactly once', () => {
@@ -35,5 +44,39 @@ describe('Media URL builders (Elena §6)', () => {
 
   it('builds width-described srcsets', () => {
     expect(srcset('hues/park/x.jpg', { widths: [320, 480] })).toContain('320w')
+  })
+
+  it('picks exhibit vs entry transforms without inventing pad on entries', () => {
+    expect(exhibitTransform(true)).toEqual({ quality: 85, fit: 'pad' })
+    expect(exhibitTransform(false)).toEqual({ quality: 80 })
+    expect(entryTransform('painting')).toEqual({ quality: 85 })
+    expect(entryTransform('photo')).toEqual({ quality: 80 })
+  })
+
+  it('builds a responsive src from the capped ladder', () => {
+    const { src, srcSet, widths } = responsiveImage('hues/park/x.jpg', 512, 1920, exhibitTransform(false))
+    expect(widths).toEqual([320, 480])
+    expect(src).toContain('width=480')
+    expect(srcSet).toContain('320w')
+    expect(srcSet).toContain('480w')
+  })
+})
+
+describe('Catalog / wing helpers', () => {
+  it('builds stable park group fragment ids', () => {
+    expect(parkGroupId('Beds & Blooms')).toBe('group-beds-blooms')
+    expect(parkGroupId('The Grounds')).toBe('group-the-grounds')
+  })
+
+  it('walks neighbours around the current piece without including it', () => {
+    const order = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((slug) => ({ slug }) as Exhibit)
+    expect(neighborsAround(order, 3).map((e) => e.slug)).toEqual(['c', 'e', 'b', 'f', 'a', 'g'])
+    expect(neighborsAround(order, 0).map((e) => e.slug)).toEqual(['b', 'c', 'd', 'e', 'f', 'g'])
+  })
+
+  it('resolves known wings and the next room in job order', () => {
+    expect(requireWing('park').name).toBe('The Park')
+    expect(nextWing('park').slug).toBe('music')
+    expect(nextWing('arcade').slug).toBe('dahlias')
   })
 })

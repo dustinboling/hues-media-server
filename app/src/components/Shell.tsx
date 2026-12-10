@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { WINGS } from '../data/wings'
+import { HuesExitLink } from './HuesExitLink'
 import { WingMarker } from './WingMarker'
 
 // Nadia §3.0 / Mina §4.0: the persistent shell — wordmark, the five-wing nav
@@ -38,9 +39,7 @@ export function Shell() {
       <footer className="site-footer">
         <div className="site-footer-inner">
           <p className="t-body-sm">The media library of Hues Floral Park.</p>
-          <a className="footer-exit" href="https://hues.flowers">
-            Visit hues.flowers
-          </a>
+          <HuesExitLink className="footer-exit" />
           <p className="footer-colophon t-caption">Media served from this address.</p>
         </div>
       </footer>

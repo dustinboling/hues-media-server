@@ -15,6 +15,18 @@ export interface TransformOpts {
   fit?: 'pad'
 }
 
+export type ImageKind = 'photo' | 'painting'
+
+/** Hung exhibits (cards + piece stage): paintings use fit=pad on the mat. */
+export function exhibitTransform(painting: boolean): Pick<TransformOpts, 'quality' | 'fit'> {
+  return painting ? { quality: 85, fit: 'pad' } : { quality: 80 }
+}
+
+/** Wing entry lead images are cover-cropped — quality only, never pad. */
+export function entryTransform(kind: ImageKind): Pick<TransformOpts, 'quality'> {
+  return { quality: kind === 'painting' ? 85 : 80 }
+}
+
 export function imageUrl(key: string, opts: TransformOpts): string {
   const params = [`width=${opts.width}`, `quality=${opts.quality ?? 80}`]
   if (opts.fit) params.push(`fit=${opts.fit}`)
@@ -38,4 +50,20 @@ export interface SrcsetOpts {
 
 export function srcset(key: string, opts: SrcsetOpts): string {
   return opts.widths.map((w) => `${imageUrl(key, { width: w, quality: opts.quality, fit: opts.fit })} ${w}w`).join(', ')
+}
+
+/** Largest capped src + matching srcset for a media key. */
+export function responsiveImage(
+  key: string,
+  nativeWidth: number | undefined,
+  maxWidth: number,
+  transform: Pick<TransformOpts, 'quality' | 'fit'>,
+): { src: string; srcSet: string; widths: number[] } {
+  const widths = cappedWidths(nativeWidth, maxWidth)
+  const largest = widths[widths.length - 1]
+  return {
+    widths,
+    src: imageUrl(key, { width: largest, ...transform }),
+    srcSet: srcset(key, { widths, ...transform }),
+  }
 }

@@ -1,19 +1,11 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { parkGroups, parkOrder } from '../data/catalog'
-import { wingBySlug, type Wing } from '../data/wings'
+import { parkGroupId, parkGroups, parkOrder } from '../data/catalog'
+import { nextWing, requireWing } from '../data/wings'
 import { useDocumentTitle } from '../lib/title'
 import { restoreReturnState } from '../lib/restore'
 import { ExhibitCard } from '../components/ExhibitCard'
 import { WingMarker } from '../components/WingMarker'
-
-function groupId(name: string): string {
-  return `group-${name
-    .toLowerCase()
-    .replace(/&/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')}`
-}
 
 // Nadia §3.2 + Mina §4.2: The Park wing gallery — wing head with live count,
 // group jumps, grouped grid, end matter with the next-wing exit. Seven
@@ -23,7 +15,8 @@ export function ParkLanding() {
   useEffect(() => {
     restoreReturnState('/park')
   }, [])
-  const park = wingBySlug('park') as Wing
+  const park = requireWing('park')
+  const following = nextWing('park')
   const groups = parkGroups()
   const order = parkOrder()
   return (
@@ -35,36 +28,37 @@ export function ParkLanding() {
             {order.length} pieces
           </span>
         </p>
-        <h1 className="t-h1">The Park</h1>
-        <p className="t-lede">
-          The grounds themselves: beds in flower, the lawns, the paths, and the people who come to pick.
-        </p>
+        <h1 className="t-h1">{park.name}</h1>
+        <p className="t-lede">{park.intro}</p>
         <ul className="group-jumps">
           {groups.map((group) => (
             <li key={group.name}>
-              <a className="jump-chip" href={`#${groupId(group.name)}`}>
+              <a className="jump-chip" href={`#${parkGroupId(group.name)}`}>
                 {group.name}
               </a>
             </li>
           ))}
         </ul>
       </div>
-      {groups.map((group) => (
-        <section key={group.name} id={groupId(group.name)} aria-labelledby={`${groupId(group.name)}-heading`}>
-          <h2 className="t-h2 group-heading" id={`${groupId(group.name)}-heading`}>
-            {group.name}
-          </h2>
-          <div className="results-grid">
-            {group.exhibits.map((exhibit) => (
-              <ExhibitCard key={exhibit.slug} exhibit={exhibit} />
-            ))}
-          </div>
-        </section>
-      ))}
+      {groups.map((group) => {
+        const id = parkGroupId(group.name)
+        return (
+          <section key={group.name} id={id} aria-labelledby={`${id}-heading`}>
+            <h2 className="t-h2 group-heading" id={`${id}-heading`}>
+              {group.name}
+            </h2>
+            <div className="results-grid">
+              {group.exhibits.map((exhibit) => (
+                <ExhibitCard key={exhibit.slug} exhibit={exhibit} />
+              ))}
+            </div>
+          </section>
+        )
+      })}
       <p className="end-line t-caption t-num">That's the whole wing — {order.length} pieces.</p>
       <hr className="gold-rule" />
-      <Link className="next-wing" to="/music">
-        <WingMarker wing={wingBySlug('music') as Wing} size={16} /> Next room: Listening Room
+      <Link className="next-wing" to={following.route}>
+        <WingMarker wing={following} size={16} /> Next room: {following.name}
       </Link>
     </div>
   )
