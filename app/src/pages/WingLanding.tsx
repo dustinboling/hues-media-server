@@ -1,18 +1,15 @@
 import { Link } from 'react-router-dom'
-import { wingBySlug, type Wing } from '../data/wings'
-import { cappedWidths, imageUrl, srcset } from '../lib/media'
+import { type Wing } from '../data/wings'
+import { entryTransform, responsiveImage } from '../lib/media'
 import { useDocumentTitle } from '../lib/title'
 import { WingMarker } from '../components/WingMarker'
 
 // The designed landing state for a wing whose gallery arrives in a later
 // slice: entry image, name, intro, and Wren's honest being-hung note with
 // links to the open room. No gallery content is faked.
-export function WingLanding({ slug }: { slug: string }) {
-  const wing = wingBySlug(slug) as Wing
+export function WingLanding({ wing }: { wing: Wing }) {
   useDocumentTitle(wing.name)
-  const widths = cappedWidths(undefined, 1024)
-  const largest = widths[widths.length - 1]
-  const quality = wing.entry.kind === 'painting' ? 85 : 80
+  const { src, srcSet } = responsiveImage(wing.entry.mediaKey, undefined, 1024, entryTransform(wing.entry.kind))
   return (
     <div className="wing wing--landing">
       <p className="wing-eyebrow">
@@ -22,8 +19,8 @@ export function WingLanding({ slug }: { slug: string }) {
       <p className="t-lede">{wing.intro}</p>
       <figure className="landing-entry">
         <img
-          src={imageUrl(wing.entry.mediaKey, { width: largest, quality })}
-          srcSet={srcset(wing.entry.mediaKey, { widths, quality })}
+          src={src}
+          srcSet={srcSet}
           sizes="(max-width: 767px) 100vw, 66vw"
           alt={wing.entry.alt}
           style={{ objectPosition: wing.entry.cropFocus ?? '50% 50%' }}

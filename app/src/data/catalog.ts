@@ -30,10 +30,6 @@ export function exhibitsInWing(wing: string): Exhibit[] {
   return EXHIBITS.filter((e) => e.wing === wing)
 }
 
-export function exhibitBySlug(wing: string, slug: string): Exhibit | undefined {
-  return EXHIBITS.find((e) => e.wing === wing && e.slug === slug)
-}
-
 // Park subject groups in the design's listing order (Nadia §3.2, Wren §2).
 // Only groups with exhibits in the catalog render — Seasons stays listed here
 // so it appears by data alone when the catalog gains a Seasons piece.
@@ -56,6 +52,35 @@ export function parkGroups(): ExhibitGroup[] {
 // more-from rail walk this order.
 export function parkOrder(): Exhibit[] {
   return parkGroups().flatMap((g) => g.exhibits)
+}
+
+/** Stable fragment id for a Park subject group heading / jump chip. */
+export function parkGroupId(name: string): string {
+  return `group-${name
+    .toLowerCase()
+    .replace(/&/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')}`
+}
+
+// Neighbours in wing order first, then the rest — up to `limit` pieces, never
+// the current one (Nadia §4.1: neighbours first, then featured).
+export function neighborsAround(order: Exhibit[], index: number, limit = 6): Exhibit[] {
+  const out: Exhibit[] = []
+  for (let distance = 1; distance < order.length && out.length < limit; distance++) {
+    const before = order[index - distance]
+    const after = order[index + distance]
+    if (before) out.push(before)
+    if (out.length >= limit) break
+    if (after) out.push(after)
+  }
+  return out
+}
+
+export function exhibitFileType(exhibit: Exhibit): string {
+  if (exhibit.format) return exhibit.format.toUpperCase()
+  const ext = exhibit.mediaKey.split('.').pop()
+  return (ext ?? 'file').toUpperCase()
 }
 
 // Paintings take the paper-0 mat stage; everything else takes the deep-2

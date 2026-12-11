@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { WINGS } from '../data/wings'
 import { useDocumentTitle } from '../lib/title'
+import { HuesExitLink } from '../components/HuesExitLink'
 import { WingMarker } from '../components/WingMarker'
 
 // Nadia §3.7 / Mina §4.7 / Wren §7: the museum 404 — a designed page inside
@@ -25,9 +26,7 @@ export function Museum404() {
           </li>
         ))}
       </ul>
-      <a className="button button--secondary" href="https://hues.flowers">
-        Visit hues.flowers
-      </a>
+      <HuesExitLink className="button button--secondary" />
     </div>
   )
 }

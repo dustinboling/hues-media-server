@@ -6,6 +6,7 @@ import { ParkLanding } from './pages/ParkLanding'
 import { PieceView } from './pages/PieceView'
 import { WingLanding } from './pages/WingLanding'
 import { Museum404 } from './pages/Museum404'
+import { LANDING_WINGS } from './data/wings'
 import { hasPendingReturnState } from './lib/restore'
 
 // Every navigation starts at the top — except a return to /park with saved
@@ -28,10 +29,9 @@ export function MuseumRoutes() {
           <Route index element={<Entrance />} />
           <Route path="park" element={<ParkLanding />} />
           <Route path="park/:slug" element={<PieceView />} />
-          <Route path="dahlias" element={<WingLanding slug="dahlias" />} />
-          <Route path="art" element={<WingLanding slug="art" />} />
-          <Route path="arcade" element={<WingLanding slug="arcade" />} />
-          <Route path="music" element={<WingLanding slug="music" />} />
+          {LANDING_WINGS.map((wing) => (
+            <Route key={wing.slug} path={wing.slug} element={<WingLanding wing={wing} />} />
+          ))}
           <Route path="*" element={<Museum404 />} />
         </Route>
       </Routes>

@@ -4,6 +4,8 @@
 // five picks (§2) with Wren's §5.1 alt text; markers are Mina's §1.4 shapes.
 export type MarkerShape = 'disc' | 'arch' | 'pill' | 'square' | 'rounded-square'
 
+export type WingSlug = 'dahlias' | 'park' | 'music' | 'art' | 'arcade'
+
 export interface WingEntry {
   mediaKey: string
   kind: 'photo' | 'painting'
@@ -13,7 +15,7 @@ export interface WingEntry {
 }
 
 export interface Wing {
-  slug: 'dahlias' | 'park' | 'music' | 'art' | 'arcade'
+  slug: WingSlug
   name: string
   route: string
   scent: string
@@ -101,6 +103,21 @@ export const WINGS: Wing[] = [
   },
 ]
 
+const WING_BY_SLUG = Object.fromEntries(WINGS.map((wing) => [wing.slug, wing])) as Record<WingSlug, Wing>
+
+/** Wings whose galleries arrive in later slices — landing-only in slice 1. */
+export const LANDING_WINGS: Wing[] = WINGS.filter((wing) => wing.slug !== 'park')
+
+export function requireWing(slug: WingSlug): Wing {
+  return WING_BY_SLUG[slug]
+}
+
 export function wingBySlug(slug: string): Wing | undefined {
-  return WINGS.find((w) => w.slug === slug)
+  return WING_BY_SLUG[slug as WingSlug]
+}
+
+/** The next wing in job-ranked order after `slug` (wraps). */
+export function nextWing(slug: WingSlug): Wing {
+  const index = WINGS.findIndex((wing) => wing.slug === slug)
+  return WINGS[(index + 1) % WINGS.length]
 }
