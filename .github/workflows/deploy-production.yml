@@ -1,0 +1,55 @@
+name: Deploy production
+
+# Production deploy for media.hues.flowers (Worker `hues-media-server`).
+#
+# Added 2026-12-17 under Dustin's standing rule: every project
+# auto-deploys production from GitHub `main` on merge. Before this,
+# the media server was deployed by hand with wrangler.
+#
+# INSTALLED BUT GATED OFF — read before enabling:
+# `main` carries the 2026-12-11 museum app refactor (PR #4) which has
+# never been deployed; production still serves the 2026-12-01 build
+# (last manual wrangler deploy). The deploy job below only runs when
+# the repository variable MEDIA_DEPLOY_ENABLED is "true". Set it
+# (Settings -> Secrets and variables -> Actions -> Variables, or
+# `gh variable set MEDIA_DEPLOY_ENABLED --body true`) once that
+# refactor is cleared to ship; the first enabled run deploys it.
+# Pushes to main in the meantime run this workflow with the job
+# skipped, so nothing reaches production early.
+#
+# Deploy path: the repo's own gate (`npm run verify`, which also
+# builds the museum app) must pass, then `npm run deploy`.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.MEDIA_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Install dependencies (root + app)
+        run: |
+          npm ci --no-audit --no-fund
+          npm --prefix app ci --no-audit --no-fund
+      - name: Verify (typecheck + tests + app build)
+        run: npm run verify
+      - name: Deploy the media server Worker
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "51080ac04974bef5a30d7ceb5b79e9e2"
